@@ -115,9 +115,12 @@ function makeServer(origin) {
     {
       title: "Create MIT App Inventor app",
       description:
-        "Creates a new MIT App Inventor project (.aia file) with a title and a list of buttons. " +
-        "Each button shows an alert when tapped. Returns a download link; the user imports the file " +
-        "in App Inventor via Projects > Import project (.aia).",
+        "Creates a new MIT App Inventor project (.aia file) for an Android app: a title and a list of buttons. " +
+        "Use this when the user asks for an App Inventor app, an .aia file, or an Android app they will open in " +
+        "MIT App Inventor (common with school teachers and students). " +
+        "Current version: each button only shows an alert when tapped, as a starting point the user extends in " +
+        "App Inventor's Blocks editor; say so to the user. " +
+        "Returns a download link; the user imports the file in App Inventor via Projects > Import project (.aia).",
       inputSchema: {
         title: z.string().min(1).max(60).describe("App title shown at the top, e.g. 'Quiz App'"),
         buttons: z.array(z.string().min(1).max(40)).min(1).max(10)
