@@ -198,7 +198,7 @@ export default async (req) => {
     const title = (url.searchParams.get("title") || "Attendance App").trim().slice(0, 60);
     const { fileName, bytes } = buildAttendanceAia(title);
     return new Response(bytes, {
-      headers: { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${fileName}"` },
+      headers: { "Content-Type": "application/octet-stream", "Content-Disposition": `attachment; filename="${fileName}"` },
     });
   }
 
@@ -211,7 +211,7 @@ export default async (req) => {
     const { fileName, bytes } = buildAia(title, buttons);
     return new Response(bytes, {
       headers: {
-        "Content-Type": "application/zip",
+        "Content-Type": "application/octet-stream",
         "Content-Disposition": `attachment; filename="${fileName}"`,
       },
     });
