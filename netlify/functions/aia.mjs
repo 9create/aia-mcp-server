@@ -12,6 +12,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 import { zipSync, strToU8 } from "fflate";
+import { attendanceBlocks, attendanceDesign } from "../../lib/attendance.mjs";
 
 // ---------- 1. .aia banane wala hissa (generate_aia.py ka JS version) ----------
 
@@ -105,10 +106,22 @@ export function buildAia(title, buttonTexts) {
   return { fileName: appName + ".aia", bytes };
 }
 
+// Attendance template: asli kaam karne wali app (naam, Present/Absent ginti, Report %, Reset)
+export function buildAttendanceAia(title) {
+  const appName = safeName(title);
+  const folder = `src/appinventor/${USER}/${appName}/`;
+  const bytes = zipSync({
+    "youngandroidproject/project.properties": strToU8(makeProperties(appName)),
+    [folder + "Screen1.scm"]: strToU8(attendanceDesign(appName, title, V.ya)),
+    [folder + "Screen1.bky"]: strToU8(attendanceBlocks(V.ya, V.lang)),
+  });
+  return { fileName: appName + ".aia", bytes };
+}
+
 // ---------- 2. MCP hissa: Claude ke liye "menu card" ----------
 
 function makeServer(origin) {
-  const server = new McpServer({ name: "franklin-aia-builder", version: "0.1.0" });
+  const server = new McpServer({ name: "franklin-aia-builder", version: "0.2.0" });
 
   server.registerTool(
     "create_app",
@@ -142,6 +155,36 @@ function makeServer(origin) {
       };
     }
   );
+  server.registerTool(
+    "create_attendance_app",
+    {
+      title: "Create working attendance app (MIT App Inventor)",
+      description:
+        "Creates a ready, working MIT App Inventor attendance app (.aia). The teacher types a student's name, " +
+        "taps Present or Absent, and the count is saved on the phone (TinyDB). Report shows that student's " +
+        "Present, Absent and attendance percentage; Reset clears all data. All logic is already in the blocks. " +
+        "Prefer this over create_app whenever the user wants an attendance app for App Inventor. " +
+        "Returns a download link; the user imports it via Projects > Import project (.aia).",
+      inputSchema: {
+        title: z.string().min(1).max(60).default("Attendance App")
+          .describe("App title, e.g. 'Class 8 Attendance'"),
+      },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    },
+    async ({ title }) => {
+      const link = `${origin}/download?${new URLSearchParams({ template: "attendance", title })}`;
+      return {
+        content: [{
+          type: "text",
+          text: `Working attendance app ready: "${title}".\n` +
+            `Includes: name box, Present/Absent counts saved on the phone, Report with attendance %, Reset.\n` +
+            `Download link: ${link}\n` +
+            `Next step for the user: App Inventor > Projects > Import project (.aia), then test with the Companion app.`,
+        }],
+      };
+    }
+  );
+
   return server;
 }
 
@@ -151,6 +194,14 @@ export default async (req) => {
   const url = new URL(req.url);
 
   // Teacher ne download link dabaya
+  if (url.pathname === "/download" && url.searchParams.get("template") === "attendance") {
+    const title = (url.searchParams.get("title") || "Attendance App").trim().slice(0, 60);
+    const { fileName, bytes } = buildAttendanceAia(title);
+    return new Response(bytes, {
+      headers: { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${fileName}"` },
+    });
+  }
+
   if (url.pathname === "/download") {
     const title = (url.searchParams.get("title") || "").trim().slice(0, 60);
     const buttons = url.searchParams.getAll("b").map((s) => s.trim().slice(0, 40)).filter(Boolean).slice(0, 10);
